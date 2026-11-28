@@ -111,6 +111,8 @@ export class Module extends pulumi.CustomResource {
             resourceInputs["cache_bucket_versioning_enabled"] = args?.cache_bucket_versioning_enabled;
             resourceInputs["cache_expiration_days"] = args?.cache_expiration_days;
             resourceInputs["container_insights_enabled"] = args?.container_insights_enabled;
+            resourceInputs["control_plane_security_group_ids"] = args?.control_plane_security_group_ids;
+            resourceInputs["control_plane_subnet_ids"] = args?.control_plane_subnet_ids;
             resourceInputs["cost_allocation_tag"] = args?.cost_allocation_tag;
             resourceInputs["ecr_pull_through_cache_rules"] = args?.ecr_pull_through_cache_rules;
             resourceInputs["email"] = args?.email;
@@ -223,6 +225,14 @@ export interface ModuleArgs {
      */
     container_insights_enabled?: pulumi.Input<boolean | undefined>;
     /**
+     * Security group IDs for the control plane (the ECS Fargate worker service). When set, the service uses these groups instead of security_group_ids, so that a rule admitting the runner groups does not admit the control plane; they must belong to vpc_id and allow outbound access to the GitHub and AWS APIs, and need no inbound rule. When empty, the service shares security_group_ids with the runners.
+     */
+    control_plane_security_group_ids?: pulumi.Input<pulumi.Input<string>[] | undefined>;
+    /**
+     * Subnet IDs for the control plane (the ECS Fargate worker service). When set, the service runs in these subnets without a public IP, whatever private_mode is; they need outbound internet access, for example through a NAT gateway. When empty, the service follows private_mode: public subnets with a public IP for false, private_subnet_ids otherwise.
+     */
+    control_plane_subnet_ids?: pulumi.Input<pulumi.Input<string>[] | undefined>;
+    /**
      * Tag key used for cost allocation.
      */
     cost_allocation_tag?: pulumi.Input<string | undefined>;
@@ -239,7 +249,7 @@ export interface ModuleArgs {
      */
     enable_bedrock?: pulumi.Input<boolean | undefined>;
     /**
-     * Enable brokered, per-repository/per-branch credentials for Magic Cache data under scoped-cache/*. Direct S3 cache integrations keep instance-profile access to the stack-shared cache/* namespace and are not repository-isolated. Opt-in
+     * Scope each job's Magic Cache and git cache access to its own repository and branch, following GitHub's cache rules. When false, job code of any repository on the stack can read and overwrite every other repository's cache entries. Turning it on starts each repository and branch with an empty cache once. Direct S3 cache clients, such as runs-on/cache, keep stack-shared access either way.
      */
     enable_cache_isolation?: pulumi.Input<boolean | undefined>;
     /**
@@ -247,7 +257,7 @@ export interface ModuleArgs {
      */
     enable_ecr?: pulumi.Input<boolean | undefined>;
     /**
-     * Remove the legacy EBS volume/snapshot permissions from the runner instance role, so all sticky-disk EBS operations happen exclusively on the control plane. Breaks the legacy v1 runs-on/snapshot action. Opt-in
+     * Remove the EBS volume and snapshot permissions from the runner role, so that only the control plane handles sticky disks. Sticky disks (sticky= label) keep working and keep their snapshots, but the legacy runs-on/snapshot@v1 action stops working. When false, job code can read, write and delete the stack's sticky-disk volumes and snapshots, including other repositories'.
      */
     enable_stickydisk_isolation?: pulumi.Input<boolean | undefined>;
     /**
@@ -375,7 +385,7 @@ export interface ModuleArgs {
      */
     runtime_image?: pulumi.Input<string | undefined>;
     /**
-     * Security group IDs for runners and the Fleet worker. Leave empty to create a dedicated group.
+     * Security group IDs for runners and, unless control_plane_security_group_ids is set, the Fleet worker. Leave empty to create a dedicated group.
      */
     security_group_ids?: pulumi.Input<pulumi.Input<string>[] | undefined>;
     /**

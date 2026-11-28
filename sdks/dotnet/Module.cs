@@ -169,6 +169,30 @@ namespace Pulumi.RunsOnFleet
         [Input("container_insights_enabled")]
         public Input<bool>? Container_insights_enabled { get; set; }
 
+        [Input("control_plane_security_group_ids")]
+        private InputList<string>? _control_plane_security_group_ids;
+
+        /// <summary>
+        /// Security group IDs for the control plane (the ECS Fargate worker service). When set, the service uses these groups instead of security_group_ids, so that a rule admitting the runner groups does not admit the control plane; they must belong to vpc_id and allow outbound access to the GitHub and AWS APIs, and need no inbound rule. When empty, the service shares security_group_ids with the runners.
+        /// </summary>
+        public InputList<string> Control_plane_security_group_ids
+        {
+            get => _control_plane_security_group_ids ?? (_control_plane_security_group_ids = new InputList<string>());
+            set => _control_plane_security_group_ids = value;
+        }
+
+        [Input("control_plane_subnet_ids")]
+        private InputList<string>? _control_plane_subnet_ids;
+
+        /// <summary>
+        /// Subnet IDs for the control plane (the ECS Fargate worker service). When set, the service runs in these subnets without a public IP, whatever private_mode is; they need outbound internet access, for example through a NAT gateway. When empty, the service follows private_mode: public subnets with a public IP for false, private_subnet_ids otherwise.
+        /// </summary>
+        public InputList<string> Control_plane_subnet_ids
+        {
+            get => _control_plane_subnet_ids ?? (_control_plane_subnet_ids = new InputList<string>());
+            set => _control_plane_subnet_ids = value;
+        }
+
         /// <summary>
         /// Tag key used for cost allocation.
         /// </summary>
@@ -200,7 +224,7 @@ namespace Pulumi.RunsOnFleet
         public Input<bool>? Enable_bedrock { get; set; }
 
         /// <summary>
-        /// Enable brokered, per-repository/per-branch credentials for Magic Cache data under scoped-cache/*. Direct S3 cache integrations keep instance-profile access to the stack-shared cache/* namespace and are not repository-isolated. Opt-in
+        /// Scope each job's Magic Cache and git cache access to its own repository and branch, following GitHub's cache rules. When false, job code of any repository on the stack can read and overwrite every other repository's cache entries. Turning it on starts each repository and branch with an empty cache once. Direct S3 cache clients, such as runs-on/cache, keep stack-shared access either way.
         /// </summary>
         [Input("enable_cache_isolation")]
         public Input<bool>? Enable_cache_isolation { get; set; }
@@ -212,7 +236,7 @@ namespace Pulumi.RunsOnFleet
         public Input<bool>? Enable_ecr { get; set; }
 
         /// <summary>
-        /// Remove the legacy EBS volume/snapshot permissions from the runner instance role, so all sticky-disk EBS operations happen exclusively on the control plane. Breaks the legacy v1 runs-on/snapshot action. Opt-in
+        /// Remove the EBS volume and snapshot permissions from the runner role, so that only the control plane handles sticky disks. Sticky disks (sticky= label) keep working and keep their snapshots, but the legacy runs-on/snapshot@v1 action stops working. When false, job code can read, write and delete the stack's sticky-disk volumes and snapshots, including other repositories'.
         /// </summary>
         [Input("enable_stickydisk_isolation")]
         public Input<bool>? Enable_stickydisk_isolation { get; set; }
@@ -487,7 +511,7 @@ namespace Pulumi.RunsOnFleet
         private InputList<string>? _security_group_ids;
 
         /// <summary>
-        /// Security group IDs for runners and the Fleet worker. Leave empty to create a dedicated group.
+        /// Security group IDs for runners and, unless control_plane_security_group_ids is set, the Fleet worker. Leave empty to create a dedicated group.
         /// </summary>
         public InputList<string> Security_group_ids
         {

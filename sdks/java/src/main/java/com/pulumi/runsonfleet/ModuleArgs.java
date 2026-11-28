@@ -173,6 +173,36 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
     }
 
     /**
+     * Security group IDs for the control plane (the ECS Fargate worker service). When set, the service uses these groups instead of security_group_ids, so that a rule admitting the runner groups does not admit the control plane; they must belong to vpc_id and allow outbound access to the GitHub and AWS APIs, and need no inbound rule. When empty, the service shares security_group_ids with the runners.
+     * 
+     */
+    @Import(name="control_plane_security_group_ids")
+    private @Nullable Output<List<String>> control_plane_security_group_ids;
+
+    /**
+     * @return Security group IDs for the control plane (the ECS Fargate worker service). When set, the service uses these groups instead of security_group_ids, so that a rule admitting the runner groups does not admit the control plane; they must belong to vpc_id and allow outbound access to the GitHub and AWS APIs, and need no inbound rule. When empty, the service shares security_group_ids with the runners.
+     * 
+     */
+    public Optional<Output<List<String>>> control_plane_security_group_ids() {
+        return Optional.ofNullable(this.control_plane_security_group_ids);
+    }
+
+    /**
+     * Subnet IDs for the control plane (the ECS Fargate worker service). When set, the service runs in these subnets without a public IP, whatever private_mode is; they need outbound internet access, for example through a NAT gateway. When empty, the service follows private_mode: public subnets with a public IP for false, private_subnet_ids otherwise.
+     * 
+     */
+    @Import(name="control_plane_subnet_ids")
+    private @Nullable Output<List<String>> control_plane_subnet_ids;
+
+    /**
+     * @return Subnet IDs for the control plane (the ECS Fargate worker service). When set, the service runs in these subnets without a public IP, whatever private_mode is; they need outbound internet access, for example through a NAT gateway. When empty, the service follows private_mode: public subnets with a public IP for false, private_subnet_ids otherwise.
+     * 
+     */
+    public Optional<Output<List<String>>> control_plane_subnet_ids() {
+        return Optional.ofNullable(this.control_plane_subnet_ids);
+    }
+
+    /**
      * Tag key used for cost allocation.
      * 
      */
@@ -233,14 +263,14 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
     }
 
     /**
-     * Enable brokered, per-repository/per-branch credentials for Magic Cache data under scoped-cache/*. Direct S3 cache integrations keep instance-profile access to the stack-shared cache/* namespace and are not repository-isolated. Opt-in
+     * Scope each job&#39;s Magic Cache and git cache access to its own repository and branch, following GitHub&#39;s cache rules. When false, job code of any repository on the stack can read and overwrite every other repository&#39;s cache entries. Turning it on starts each repository and branch with an empty cache once. Direct S3 cache clients, such as runs-on/cache, keep stack-shared access either way.
      * 
      */
     @Import(name="enable_cache_isolation")
     private @Nullable Output<Boolean> enable_cache_isolation;
 
     /**
-     * @return Enable brokered, per-repository/per-branch credentials for Magic Cache data under scoped-cache/*. Direct S3 cache integrations keep instance-profile access to the stack-shared cache/* namespace and are not repository-isolated. Opt-in
+     * @return Scope each job&#39;s Magic Cache and git cache access to its own repository and branch, following GitHub&#39;s cache rules. When false, job code of any repository on the stack can read and overwrite every other repository&#39;s cache entries. Turning it on starts each repository and branch with an empty cache once. Direct S3 cache clients, such as runs-on/cache, keep stack-shared access either way.
      * 
      */
     public Optional<Output<Boolean>> enable_cache_isolation() {
@@ -263,14 +293,14 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
     }
 
     /**
-     * Remove the legacy EBS volume/snapshot permissions from the runner instance role, so all sticky-disk EBS operations happen exclusively on the control plane. Breaks the legacy v1 runs-on/snapshot action. Opt-in
+     * Remove the EBS volume and snapshot permissions from the runner role, so that only the control plane handles sticky disks. Sticky disks (sticky= label) keep working and keep their snapshots, but the legacy runs-on/snapshot{@literal @}v1 action stops working. When false, job code can read, write and delete the stack&#39;s sticky-disk volumes and snapshots, including other repositories&#39;.
      * 
      */
     @Import(name="enable_stickydisk_isolation")
     private @Nullable Output<Boolean> enable_stickydisk_isolation;
 
     /**
-     * @return Remove the legacy EBS volume/snapshot permissions from the runner instance role, so all sticky-disk EBS operations happen exclusively on the control plane. Breaks the legacy v1 runs-on/snapshot action. Opt-in
+     * @return Remove the EBS volume and snapshot permissions from the runner role, so that only the control plane handles sticky disks. Sticky disks (sticky= label) keep working and keep their snapshots, but the legacy runs-on/snapshot{@literal @}v1 action stops working. When false, job code can read, write and delete the stack&#39;s sticky-disk volumes and snapshots, including other repositories&#39;.
      * 
      */
     public Optional<Output<Boolean>> enable_stickydisk_isolation() {
@@ -743,14 +773,14 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
     }
 
     /**
-     * Security group IDs for runners and the Fleet worker. Leave empty to create a dedicated group.
+     * Security group IDs for runners and, unless control_plane_security_group_ids is set, the Fleet worker. Leave empty to create a dedicated group.
      * 
      */
     @Import(name="security_group_ids")
     private @Nullable Output<List<String>> security_group_ids;
 
     /**
-     * @return Security group IDs for runners and the Fleet worker. Leave empty to create a dedicated group.
+     * @return Security group IDs for runners and, unless control_plane_security_group_ids is set, the Fleet worker. Leave empty to create a dedicated group.
      * 
      */
     public Optional<Output<List<String>>> security_group_ids() {
@@ -875,6 +905,8 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
         this.cache_bucket_versioning_enabled = $.cache_bucket_versioning_enabled;
         this.cache_expiration_days = $.cache_expiration_days;
         this.container_insights_enabled = $.container_insights_enabled;
+        this.control_plane_security_group_ids = $.control_plane_security_group_ids;
+        this.control_plane_subnet_ids = $.control_plane_subnet_ids;
         this.cost_allocation_tag = $.cost_allocation_tag;
         this.ecr_pull_through_cache_rules = $.ecr_pull_through_cache_rules;
         this.email = $.email;
@@ -1152,6 +1184,68 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
         }
 
         /**
+         * @param control_plane_security_group_ids Security group IDs for the control plane (the ECS Fargate worker service). When set, the service uses these groups instead of security_group_ids, so that a rule admitting the runner groups does not admit the control plane; they must belong to vpc_id and allow outbound access to the GitHub and AWS APIs, and need no inbound rule. When empty, the service shares security_group_ids with the runners.
+         * 
+         * @return builder
+         * 
+         */
+        public Builder control_plane_security_group_ids(@Nullable Output<List<String>> control_plane_security_group_ids) {
+            $.control_plane_security_group_ids = control_plane_security_group_ids;
+            return this;
+        }
+
+        /**
+         * @param control_plane_security_group_ids Security group IDs for the control plane (the ECS Fargate worker service). When set, the service uses these groups instead of security_group_ids, so that a rule admitting the runner groups does not admit the control plane; they must belong to vpc_id and allow outbound access to the GitHub and AWS APIs, and need no inbound rule. When empty, the service shares security_group_ids with the runners.
+         * 
+         * @return builder
+         * 
+         */
+        public Builder control_plane_security_group_ids(List<String> control_plane_security_group_ids) {
+            return control_plane_security_group_ids(Output.of(control_plane_security_group_ids));
+        }
+
+        /**
+         * @param control_plane_security_group_ids Security group IDs for the control plane (the ECS Fargate worker service). When set, the service uses these groups instead of security_group_ids, so that a rule admitting the runner groups does not admit the control plane; they must belong to vpc_id and allow outbound access to the GitHub and AWS APIs, and need no inbound rule. When empty, the service shares security_group_ids with the runners.
+         * 
+         * @return builder
+         * 
+         */
+        public Builder control_plane_security_group_ids(String... control_plane_security_group_ids) {
+            return control_plane_security_group_ids(List.of(control_plane_security_group_ids));
+        }
+
+        /**
+         * @param control_plane_subnet_ids Subnet IDs for the control plane (the ECS Fargate worker service). When set, the service runs in these subnets without a public IP, whatever private_mode is; they need outbound internet access, for example through a NAT gateway. When empty, the service follows private_mode: public subnets with a public IP for false, private_subnet_ids otherwise.
+         * 
+         * @return builder
+         * 
+         */
+        public Builder control_plane_subnet_ids(@Nullable Output<List<String>> control_plane_subnet_ids) {
+            $.control_plane_subnet_ids = control_plane_subnet_ids;
+            return this;
+        }
+
+        /**
+         * @param control_plane_subnet_ids Subnet IDs for the control plane (the ECS Fargate worker service). When set, the service runs in these subnets without a public IP, whatever private_mode is; they need outbound internet access, for example through a NAT gateway. When empty, the service follows private_mode: public subnets with a public IP for false, private_subnet_ids otherwise.
+         * 
+         * @return builder
+         * 
+         */
+        public Builder control_plane_subnet_ids(List<String> control_plane_subnet_ids) {
+            return control_plane_subnet_ids(Output.of(control_plane_subnet_ids));
+        }
+
+        /**
+         * @param control_plane_subnet_ids Subnet IDs for the control plane (the ECS Fargate worker service). When set, the service runs in these subnets without a public IP, whatever private_mode is; they need outbound internet access, for example through a NAT gateway. When empty, the service follows private_mode: public subnets with a public IP for false, private_subnet_ids otherwise.
+         * 
+         * @return builder
+         * 
+         */
+        public Builder control_plane_subnet_ids(String... control_plane_subnet_ids) {
+            return control_plane_subnet_ids(List.of(control_plane_subnet_ids));
+        }
+
+        /**
          * @param cost_allocation_tag Tag key used for cost allocation.
          * 
          * @return builder
@@ -1236,7 +1330,7 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
         }
 
         /**
-         * @param enable_cache_isolation Enable brokered, per-repository/per-branch credentials for Magic Cache data under scoped-cache/*. Direct S3 cache integrations keep instance-profile access to the stack-shared cache/* namespace and are not repository-isolated. Opt-in
+         * @param enable_cache_isolation Scope each job&#39;s Magic Cache and git cache access to its own repository and branch, following GitHub&#39;s cache rules. When false, job code of any repository on the stack can read and overwrite every other repository&#39;s cache entries. Turning it on starts each repository and branch with an empty cache once. Direct S3 cache clients, such as runs-on/cache, keep stack-shared access either way.
          * 
          * @return builder
          * 
@@ -1247,7 +1341,7 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
         }
 
         /**
-         * @param enable_cache_isolation Enable brokered, per-repository/per-branch credentials for Magic Cache data under scoped-cache/*. Direct S3 cache integrations keep instance-profile access to the stack-shared cache/* namespace and are not repository-isolated. Opt-in
+         * @param enable_cache_isolation Scope each job&#39;s Magic Cache and git cache access to its own repository and branch, following GitHub&#39;s cache rules. When false, job code of any repository on the stack can read and overwrite every other repository&#39;s cache entries. Turning it on starts each repository and branch with an empty cache once. Direct S3 cache clients, such as runs-on/cache, keep stack-shared access either way.
          * 
          * @return builder
          * 
@@ -1278,7 +1372,7 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
         }
 
         /**
-         * @param enable_stickydisk_isolation Remove the legacy EBS volume/snapshot permissions from the runner instance role, so all sticky-disk EBS operations happen exclusively on the control plane. Breaks the legacy v1 runs-on/snapshot action. Opt-in
+         * @param enable_stickydisk_isolation Remove the EBS volume and snapshot permissions from the runner role, so that only the control plane handles sticky disks. Sticky disks (sticky= label) keep working and keep their snapshots, but the legacy runs-on/snapshot{@literal @}v1 action stops working. When false, job code can read, write and delete the stack&#39;s sticky-disk volumes and snapshots, including other repositories&#39;.
          * 
          * @return builder
          * 
@@ -1289,7 +1383,7 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
         }
 
         /**
-         * @param enable_stickydisk_isolation Remove the legacy EBS volume/snapshot permissions from the runner instance role, so all sticky-disk EBS operations happen exclusively on the control plane. Breaks the legacy v1 runs-on/snapshot action. Opt-in
+         * @param enable_stickydisk_isolation Remove the EBS volume and snapshot permissions from the runner role, so that only the control plane handles sticky disks. Sticky disks (sticky= label) keep working and keep their snapshots, but the legacy runs-on/snapshot{@literal @}v1 action stops working. When false, job code can read, write and delete the stack&#39;s sticky-disk volumes and snapshots, including other repositories&#39;.
          * 
          * @return builder
          * 
@@ -1990,7 +2084,7 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
         }
 
         /**
-         * @param security_group_ids Security group IDs for runners and the Fleet worker. Leave empty to create a dedicated group.
+         * @param security_group_ids Security group IDs for runners and, unless control_plane_security_group_ids is set, the Fleet worker. Leave empty to create a dedicated group.
          * 
          * @return builder
          * 
@@ -2001,7 +2095,7 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
         }
 
         /**
-         * @param security_group_ids Security group IDs for runners and the Fleet worker. Leave empty to create a dedicated group.
+         * @param security_group_ids Security group IDs for runners and, unless control_plane_security_group_ids is set, the Fleet worker. Leave empty to create a dedicated group.
          * 
          * @return builder
          * 
@@ -2011,7 +2105,7 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
         }
 
         /**
-         * @param security_group_ids Security group IDs for runners and the Fleet worker. Leave empty to create a dedicated group.
+         * @param security_group_ids Security group IDs for runners and, unless control_plane_security_group_ids is set, the Fleet worker. Leave empty to create a dedicated group.
          * 
          * @return builder
          * 

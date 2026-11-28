@@ -36,6 +36,8 @@ class ModuleArgs:
                  cache_bucket_versioning_enabled: pulumi.Input[Optional[_builtins.bool]] = None,
                  cache_expiration_days: pulumi.Input[Optional[_builtins.float]] = None,
                  container_insights_enabled: pulumi.Input[Optional[_builtins.bool]] = None,
+                 control_plane_security_group_ids: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 control_plane_subnet_ids: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  cost_allocation_tag: pulumi.Input[Optional[_builtins.str]] = None,
                  ecr_pull_through_cache_rules: pulumi.Input[Optional[Mapping[str, pulumi.Input['EcrPullThroughCacheRulesArgs']]]] = None,
                  enable_bedrock: pulumi.Input[Optional[_builtins.bool]] = None,
@@ -95,12 +97,14 @@ class ModuleArgs:
         :param pulumi.Input[_builtins.bool] cache_bucket_versioning_enabled: Enable S3 object versioning for the cache bucket.
         :param pulumi.Input[_builtins.float] cache_expiration_days: Number of days to retain cache artifacts.
         :param pulumi.Input[_builtins.bool] container_insights_enabled: Enable ECS Container Insights on the control-plane cluster. Disabled by default: Container Insights publishes custom CloudWatch metrics billed per metric, a fixed cost the RunsOn dashboards do not need.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] control_plane_security_group_ids: Security group IDs for the control plane (the ECS Fargate worker service). When set, the service uses these groups instead of security_group_ids, so that a rule admitting the runner groups does not admit the control plane; they must belong to vpc_id and allow outbound access to the GitHub and AWS APIs, and need no inbound rule. When empty, the service shares security_group_ids with the runners.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] control_plane_subnet_ids: Subnet IDs for the control plane (the ECS Fargate worker service). When set, the service runs in these subnets without a public IP, whatever private_mode is; they need outbound internet access, for example through a NAT gateway. When empty, the service follows private_mode: public subnets with a public IP for false, private_subnet_ids otherwise.
         :param pulumi.Input[_builtins.str] cost_allocation_tag: Tag key used for cost allocation.
         :param pulumi.Input[Mapping[str, pulumi.Input['EcrPullThroughCacheRulesArgs']]] ecr_pull_through_cache_rules: Existing ECR pull-through cache rules to reference for Fleet runner image pulls. Create or import the regional rules outside the RunsOn module.
         :param pulumi.Input[_builtins.bool] enable_bedrock: Enable Amazon Bedrock access for EC2 runner instances.
-        :param pulumi.Input[_builtins.bool] enable_cache_isolation: Enable brokered, per-repository/per-branch credentials for Magic Cache data under scoped-cache/*. Direct S3 cache integrations keep instance-profile access to the stack-shared cache/* namespace and are not repository-isolated. Opt-in
+        :param pulumi.Input[_builtins.bool] enable_cache_isolation: Scope each job's Magic Cache and git cache access to its own repository and branch, following GitHub's cache rules. When false, job code of any repository on the stack can read and overwrite every other repository's cache entries. Turning it on starts each repository and branch with an empty cache once. Direct S3 cache clients, such as runs-on/cache, keep stack-shared access either way.
         :param pulumi.Input[_builtins.bool] enable_ecr: Enable an ECR repository for ephemeral Docker image and BuildKit cache storage.
-        :param pulumi.Input[_builtins.bool] enable_stickydisk_isolation: Remove the legacy EBS volume/snapshot permissions from the runner instance role, so all sticky-disk EBS operations happen exclusively on the control plane. Breaks the legacy v1 runs-on/snapshot action. Opt-in
+        :param pulumi.Input[_builtins.bool] enable_stickydisk_isolation: Remove the EBS volume and snapshot permissions from the runner role, so that only the control plane handles sticky disks. Sticky disks (sticky= label) keep working and keep their snapshots, but the legacy runs-on/snapshot@v1 action stops working. When false, job code can read, write and delete the stack's sticky-disk volumes and snapshots, including other repositories'.
         :param pulumi.Input[_builtins.str] environment: Environment name used by the workflow targeting contract.
         :param pulumi.Input[Mapping[str, pulumi.Input[_builtins.str]]] extra_env_vars: Additional environment variables to set on the Fleet worker service.
         :param pulumi.Input[_builtins.bool] force_destroy_buckets: Allow the cache bucket to be destroyed while non-empty.
@@ -129,7 +133,7 @@ class ModuleArgs:
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] runner_custom_tags: Additional custom tags propagated to launched runner instances.
         :param pulumi.Input[_builtins.float] runner_max_runtime: Maximum runtime in minutes passed to the shared compute bootstrap template.
         :param pulumi.Input[_builtins.str] runtime_image: RunsOn worker image containing the fleetd binary. Override with a runs-on-ci image for live validation. Passing null falls back to the default, which release publication pins to the released image.
-        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] security_group_ids: Security group IDs for runners and the Fleet worker. Leave empty to create a dedicated group.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] security_group_ids: Security group IDs for runners and, unless control_plane_security_group_ids is set, the Fleet worker. Leave empty to create a dedicated group.
         :param pulumi.Input[_builtins.str] spot_circuit_breaker: Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused. "false" disables it; empty uses the built-in default "2/15/30" (same semantics as the Flex SpotCircuitBreaker stack parameter).
         :param pulumi.Input[_builtins.bool] ssh_allowed: Allow SSH ingress when the module creates its own security group.
         :param pulumi.Input[_builtins.str] ssh_cidr_range: CIDR range allowed for SSH access when the module creates its own security group.
@@ -162,6 +166,10 @@ class ModuleArgs:
             pulumi.set(__self__, "cache_expiration_days", cache_expiration_days)
         if container_insights_enabled is not None:
             pulumi.set(__self__, "container_insights_enabled", container_insights_enabled)
+        if control_plane_security_group_ids is not None:
+            pulumi.set(__self__, "control_plane_security_group_ids", control_plane_security_group_ids)
+        if control_plane_subnet_ids is not None:
+            pulumi.set(__self__, "control_plane_subnet_ids", control_plane_subnet_ids)
         if cost_allocation_tag is not None:
             pulumi.set(__self__, "cost_allocation_tag", cost_allocation_tag)
         if ecr_pull_through_cache_rules is not None:
@@ -437,6 +445,30 @@ class ModuleArgs:
 
     @_builtins.property
     @pulumi.getter
+    def control_plane_security_group_ids(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
+        """
+        Security group IDs for the control plane (the ECS Fargate worker service). When set, the service uses these groups instead of security_group_ids, so that a rule admitting the runner groups does not admit the control plane; they must belong to vpc_id and allow outbound access to the GitHub and AWS APIs, and need no inbound rule. When empty, the service shares security_group_ids with the runners.
+        """
+        return pulumi.get(self, "control_plane_security_group_ids")
+
+    @control_plane_security_group_ids.setter
+    def control_plane_security_group_ids(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
+        pulumi.set(self, "control_plane_security_group_ids", value)
+
+    @_builtins.property
+    @pulumi.getter
+    def control_plane_subnet_ids(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
+        """
+        Subnet IDs for the control plane (the ECS Fargate worker service). When set, the service runs in these subnets without a public IP, whatever private_mode is; they need outbound internet access, for example through a NAT gateway. When empty, the service follows private_mode: public subnets with a public IP for false, private_subnet_ids otherwise.
+        """
+        return pulumi.get(self, "control_plane_subnet_ids")
+
+    @control_plane_subnet_ids.setter
+    def control_plane_subnet_ids(self, value: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]):
+        pulumi.set(self, "control_plane_subnet_ids", value)
+
+    @_builtins.property
+    @pulumi.getter
     def cost_allocation_tag(self) -> pulumi.Input[Optional[_builtins.str]]:
         """
         Tag key used for cost allocation.
@@ -475,7 +507,7 @@ class ModuleArgs:
     @pulumi.getter
     def enable_cache_isolation(self) -> pulumi.Input[Optional[_builtins.bool]]:
         """
-        Enable brokered, per-repository/per-branch credentials for Magic Cache data under scoped-cache/*. Direct S3 cache integrations keep instance-profile access to the stack-shared cache/* namespace and are not repository-isolated. Opt-in
+        Scope each job's Magic Cache and git cache access to its own repository and branch, following GitHub's cache rules. When false, job code of any repository on the stack can read and overwrite every other repository's cache entries. Turning it on starts each repository and branch with an empty cache once. Direct S3 cache clients, such as runs-on/cache, keep stack-shared access either way.
         """
         return pulumi.get(self, "enable_cache_isolation")
 
@@ -499,7 +531,7 @@ class ModuleArgs:
     @pulumi.getter
     def enable_stickydisk_isolation(self) -> pulumi.Input[Optional[_builtins.bool]]:
         """
-        Remove the legacy EBS volume/snapshot permissions from the runner instance role, so all sticky-disk EBS operations happen exclusively on the control plane. Breaks the legacy v1 runs-on/snapshot action. Opt-in
+        Remove the EBS volume and snapshot permissions from the runner role, so that only the control plane handles sticky disks. Sticky disks (sticky= label) keep working and keep their snapshots, but the legacy runs-on/snapshot@v1 action stops working. When false, job code can read, write and delete the stack's sticky-disk volumes and snapshots, including other repositories'.
         """
         return pulumi.get(self, "enable_stickydisk_isolation")
 
@@ -847,7 +879,7 @@ class ModuleArgs:
     @pulumi.getter
     def security_group_ids(self) -> pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]]:
         """
-        Security group IDs for runners and the Fleet worker. Leave empty to create a dedicated group.
+        Security group IDs for runners and, unless control_plane_security_group_ids is set, the Fleet worker. Leave empty to create a dedicated group.
         """
         return pulumi.get(self, "security_group_ids")
 
@@ -932,6 +964,8 @@ class Module(pulumi.CustomResource):
                  cache_bucket_versioning_enabled: pulumi.Input[Optional[_builtins.bool]] = None,
                  cache_expiration_days: pulumi.Input[Optional[_builtins.float]] = None,
                  container_insights_enabled: pulumi.Input[Optional[_builtins.bool]] = None,
+                 control_plane_security_group_ids: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 control_plane_subnet_ids: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  cost_allocation_tag: pulumi.Input[Optional[_builtins.str]] = None,
                  ecr_pull_through_cache_rules: pulumi.Input[Optional[Mapping[str, pulumi.Input[Union['EcrPullThroughCacheRulesArgs', 'EcrPullThroughCacheRulesArgsDict']]]]] = None,
                  email: pulumi.Input[Optional[_builtins.str]] = None,
@@ -994,13 +1028,15 @@ class Module(pulumi.CustomResource):
         :param pulumi.Input[_builtins.bool] cache_bucket_versioning_enabled: Enable S3 object versioning for the cache bucket.
         :param pulumi.Input[_builtins.float] cache_expiration_days: Number of days to retain cache artifacts.
         :param pulumi.Input[_builtins.bool] container_insights_enabled: Enable ECS Container Insights on the control-plane cluster. Disabled by default: Container Insights publishes custom CloudWatch metrics billed per metric, a fixed cost the RunsOn dashboards do not need.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] control_plane_security_group_ids: Security group IDs for the control plane (the ECS Fargate worker service). When set, the service uses these groups instead of security_group_ids, so that a rule admitting the runner groups does not admit the control plane; they must belong to vpc_id and allow outbound access to the GitHub and AWS APIs, and need no inbound rule. When empty, the service shares security_group_ids with the runners.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] control_plane_subnet_ids: Subnet IDs for the control plane (the ECS Fargate worker service). When set, the service runs in these subnets without a public IP, whatever private_mode is; they need outbound internet access, for example through a NAT gateway. When empty, the service follows private_mode: public subnets with a public IP for false, private_subnet_ids otherwise.
         :param pulumi.Input[_builtins.str] cost_allocation_tag: Tag key used for cost allocation.
         :param pulumi.Input[Mapping[str, pulumi.Input[Union['EcrPullThroughCacheRulesArgs', 'EcrPullThroughCacheRulesArgsDict']]]] ecr_pull_through_cache_rules: Existing ECR pull-through cache rules to reference for Fleet runner image pulls. Create or import the regional rules outside the RunsOn module.
         :param pulumi.Input[_builtins.str] email: Email address for alerts and notifications (requires confirmation)
         :param pulumi.Input[_builtins.bool] enable_bedrock: Enable Amazon Bedrock access for EC2 runner instances.
-        :param pulumi.Input[_builtins.bool] enable_cache_isolation: Enable brokered, per-repository/per-branch credentials for Magic Cache data under scoped-cache/*. Direct S3 cache integrations keep instance-profile access to the stack-shared cache/* namespace and are not repository-isolated. Opt-in
+        :param pulumi.Input[_builtins.bool] enable_cache_isolation: Scope each job's Magic Cache and git cache access to its own repository and branch, following GitHub's cache rules. When false, job code of any repository on the stack can read and overwrite every other repository's cache entries. Turning it on starts each repository and branch with an empty cache once. Direct S3 cache clients, such as runs-on/cache, keep stack-shared access either way.
         :param pulumi.Input[_builtins.bool] enable_ecr: Enable an ECR repository for ephemeral Docker image and BuildKit cache storage.
-        :param pulumi.Input[_builtins.bool] enable_stickydisk_isolation: Remove the legacy EBS volume/snapshot permissions from the runner instance role, so all sticky-disk EBS operations happen exclusively on the control plane. Breaks the legacy v1 runs-on/snapshot action. Opt-in
+        :param pulumi.Input[_builtins.bool] enable_stickydisk_isolation: Remove the EBS volume and snapshot permissions from the runner role, so that only the control plane handles sticky disks. Sticky disks (sticky= label) keep working and keep their snapshots, but the legacy runs-on/snapshot@v1 action stops working. When false, job code can read, write and delete the stack's sticky-disk volumes and snapshots, including other repositories'.
         :param pulumi.Input[_builtins.str] environment: Environment name used by the workflow targeting contract.
         :param pulumi.Input[Mapping[str, pulumi.Input[_builtins.str]]] extra_env_vars: Additional environment variables to set on the Fleet worker service.
         :param Any fleets: Fleet catalog keyed by fleet name. Entries configure a runner reference and Fleet-specific settings.
@@ -1032,7 +1068,7 @@ class Module(pulumi.CustomResource):
         :param pulumi.Input[_builtins.float] runner_max_runtime: Maximum runtime in minutes passed to the shared compute bootstrap template.
         :param Any runners: Runner catalog keyed by runner name. Entries must use fields supported by Fleet's RunnerSpec.
         :param pulumi.Input[_builtins.str] runtime_image: RunsOn worker image containing the fleetd binary. Override with a runs-on-ci image for live validation. Passing null falls back to the default, which release publication pins to the released image.
-        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] security_group_ids: Security group IDs for runners and the Fleet worker. Leave empty to create a dedicated group.
+        :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] security_group_ids: Security group IDs for runners and, unless control_plane_security_group_ids is set, the Fleet worker. Leave empty to create a dedicated group.
         :param pulumi.Input[_builtins.str] spot_circuit_breaker: Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused. "false" disables it; empty uses the built-in default "2/15/30" (same semantics as the Flex SpotCircuitBreaker stack parameter).
         :param pulumi.Input[_builtins.bool] ssh_allowed: Allow SSH ingress when the module creates its own security group.
         :param pulumi.Input[_builtins.str] ssh_cidr_range: CIDR range allowed for SSH access when the module creates its own security group.
@@ -1075,6 +1111,8 @@ class Module(pulumi.CustomResource):
                  cache_bucket_versioning_enabled: pulumi.Input[Optional[_builtins.bool]] = None,
                  cache_expiration_days: pulumi.Input[Optional[_builtins.float]] = None,
                  container_insights_enabled: pulumi.Input[Optional[_builtins.bool]] = None,
+                 control_plane_security_group_ids: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
+                 control_plane_subnet_ids: pulumi.Input[Optional[Sequence[pulumi.Input[_builtins.str]]]] = None,
                  cost_allocation_tag: pulumi.Input[Optional[_builtins.str]] = None,
                  ecr_pull_through_cache_rules: pulumi.Input[Optional[Mapping[str, pulumi.Input[Union['EcrPullThroughCacheRulesArgs', 'EcrPullThroughCacheRulesArgsDict']]]]] = None,
                  email: pulumi.Input[Optional[_builtins.str]] = None,
@@ -1140,6 +1178,8 @@ class Module(pulumi.CustomResource):
             __props__.__dict__["cache_bucket_versioning_enabled"] = cache_bucket_versioning_enabled
             __props__.__dict__["cache_expiration_days"] = cache_expiration_days
             __props__.__dict__["container_insights_enabled"] = container_insights_enabled
+            __props__.__dict__["control_plane_security_group_ids"] = control_plane_security_group_ids
+            __props__.__dict__["control_plane_subnet_ids"] = control_plane_subnet_ids
             __props__.__dict__["cost_allocation_tag"] = cost_allocation_tag
             __props__.__dict__["ecr_pull_through_cache_rules"] = ecr_pull_through_cache_rules
             if email is None and not opts.urn:

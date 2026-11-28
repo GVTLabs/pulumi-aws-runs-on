@@ -147,6 +147,10 @@ type moduleArgs struct {
 	Cache_expiration_days *float64 `pulumi:"cache_expiration_days"`
 	// Enable ECS Container Insights on the control-plane cluster. Disabled by default: Container Insights publishes custom CloudWatch metrics billed per metric, a fixed cost the RunsOn dashboards do not need.
 	Container_insights_enabled *bool `pulumi:"container_insights_enabled"`
+	// Security group IDs for the control plane (the ECS Fargate worker service). When set, the service uses these groups instead of security_group_ids, so that a rule admitting the runner groups does not admit the control plane; they must belong to vpc_id and allow outbound access to the GitHub and AWS APIs, and need no inbound rule. When empty, the service shares security_group_ids with the runners.
+	Control_plane_security_group_ids []string `pulumi:"control_plane_security_group_ids"`
+	// Subnet IDs for the control plane (the ECS Fargate worker service). When set, the service runs in these subnets without a public IP, whatever private_mode is; they need outbound internet access, for example through a NAT gateway. When empty, the service follows private_mode: public subnets with a public IP for false, private_subnet_ids otherwise.
+	Control_plane_subnet_ids []string `pulumi:"control_plane_subnet_ids"`
 	// Tag key used for cost allocation.
 	Cost_allocation_tag *string `pulumi:"cost_allocation_tag"`
 	// Existing ECR pull-through cache rules to reference for Fleet runner image pulls. Create or import the regional rules outside the RunsOn module.
@@ -155,11 +159,11 @@ type moduleArgs struct {
 	Email string `pulumi:"email"`
 	// Enable Amazon Bedrock access for EC2 runner instances.
 	Enable_bedrock *bool `pulumi:"enable_bedrock"`
-	// Enable brokered, per-repository/per-branch credentials for Magic Cache data under scoped-cache/*. Direct S3 cache integrations keep instance-profile access to the stack-shared cache/* namespace and are not repository-isolated. Opt-in
+	// Scope each job's Magic Cache and git cache access to its own repository and branch, following GitHub's cache rules. When false, job code of any repository on the stack can read and overwrite every other repository's cache entries. Turning it on starts each repository and branch with an empty cache once. Direct S3 cache clients, such as runs-on/cache, keep stack-shared access either way.
 	Enable_cache_isolation *bool `pulumi:"enable_cache_isolation"`
 	// Enable an ECR repository for ephemeral Docker image and BuildKit cache storage.
 	Enable_ecr *bool `pulumi:"enable_ecr"`
-	// Remove the legacy EBS volume/snapshot permissions from the runner instance role, so all sticky-disk EBS operations happen exclusively on the control plane. Breaks the legacy v1 runs-on/snapshot action. Opt-in
+	// Remove the EBS volume and snapshot permissions from the runner role, so that only the control plane handles sticky disks. Sticky disks (sticky= label) keep working and keep their snapshots, but the legacy runs-on/snapshot@v1 action stops working. When false, job code can read, write and delete the stack's sticky-disk volumes and snapshots, including other repositories'.
 	Enable_stickydisk_isolation *bool `pulumi:"enable_stickydisk_isolation"`
 	// Environment name used by the workflow targeting contract.
 	Environment *string `pulumi:"environment"`
@@ -223,7 +227,7 @@ type moduleArgs struct {
 	Runners interface{} `pulumi:"runners"`
 	// RunsOn worker image containing the fleetd binary. Override with a runs-on-ci image for live validation. Passing null falls back to the default, which release publication pins to the released image.
 	Runtime_image *string `pulumi:"runtime_image"`
-	// Security group IDs for runners and the Fleet worker. Leave empty to create a dedicated group.
+	// Security group IDs for runners and, unless control_plane_security_group_ids is set, the Fleet worker. Leave empty to create a dedicated group.
 	Security_group_ids []string `pulumi:"security_group_ids"`
 	// Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused. "false" disables it; empty uses the built-in default "2/15/30" (same semantics as the Flex SpotCircuitBreaker stack parameter).
 	Spot_circuit_breaker *string `pulumi:"spot_circuit_breaker"`
@@ -263,6 +267,10 @@ type ModuleArgs struct {
 	Cache_expiration_days pulumi.Float64PtrInput
 	// Enable ECS Container Insights on the control-plane cluster. Disabled by default: Container Insights publishes custom CloudWatch metrics billed per metric, a fixed cost the RunsOn dashboards do not need.
 	Container_insights_enabled pulumi.BoolPtrInput
+	// Security group IDs for the control plane (the ECS Fargate worker service). When set, the service uses these groups instead of security_group_ids, so that a rule admitting the runner groups does not admit the control plane; they must belong to vpc_id and allow outbound access to the GitHub and AWS APIs, and need no inbound rule. When empty, the service shares security_group_ids with the runners.
+	Control_plane_security_group_ids pulumi.StringArrayInput
+	// Subnet IDs for the control plane (the ECS Fargate worker service). When set, the service runs in these subnets without a public IP, whatever private_mode is; they need outbound internet access, for example through a NAT gateway. When empty, the service follows private_mode: public subnets with a public IP for false, private_subnet_ids otherwise.
+	Control_plane_subnet_ids pulumi.StringArrayInput
 	// Tag key used for cost allocation.
 	Cost_allocation_tag pulumi.StringPtrInput
 	// Existing ECR pull-through cache rules to reference for Fleet runner image pulls. Create or import the regional rules outside the RunsOn module.
@@ -271,11 +279,11 @@ type ModuleArgs struct {
 	Email pulumi.StringInput
 	// Enable Amazon Bedrock access for EC2 runner instances.
 	Enable_bedrock pulumi.BoolPtrInput
-	// Enable brokered, per-repository/per-branch credentials for Magic Cache data under scoped-cache/*. Direct S3 cache integrations keep instance-profile access to the stack-shared cache/* namespace and are not repository-isolated. Opt-in
+	// Scope each job's Magic Cache and git cache access to its own repository and branch, following GitHub's cache rules. When false, job code of any repository on the stack can read and overwrite every other repository's cache entries. Turning it on starts each repository and branch with an empty cache once. Direct S3 cache clients, such as runs-on/cache, keep stack-shared access either way.
 	Enable_cache_isolation pulumi.BoolPtrInput
 	// Enable an ECR repository for ephemeral Docker image and BuildKit cache storage.
 	Enable_ecr pulumi.BoolPtrInput
-	// Remove the legacy EBS volume/snapshot permissions from the runner instance role, so all sticky-disk EBS operations happen exclusively on the control plane. Breaks the legacy v1 runs-on/snapshot action. Opt-in
+	// Remove the EBS volume and snapshot permissions from the runner role, so that only the control plane handles sticky disks. Sticky disks (sticky= label) keep working and keep their snapshots, but the legacy runs-on/snapshot@v1 action stops working. When false, job code can read, write and delete the stack's sticky-disk volumes and snapshots, including other repositories'.
 	Enable_stickydisk_isolation pulumi.BoolPtrInput
 	// Environment name used by the workflow targeting contract.
 	Environment pulumi.StringPtrInput
@@ -339,7 +347,7 @@ type ModuleArgs struct {
 	Runners pulumi.Input
 	// RunsOn worker image containing the fleetd binary. Override with a runs-on-ci image for live validation. Passing null falls back to the default, which release publication pins to the released image.
 	Runtime_image pulumi.StringPtrInput
-	// Security group IDs for runners and the Fleet worker. Leave empty to create a dedicated group.
+	// Security group IDs for runners and, unless control_plane_security_group_ids is set, the Fleet worker. Leave empty to create a dedicated group.
 	Security_group_ids pulumi.StringArrayInput
 	// Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused. "false" disables it; empty uses the built-in default "2/15/30" (same semantics as the Flex SpotCircuitBreaker stack parameter).
 	Spot_circuit_breaker pulumi.StringPtrInput

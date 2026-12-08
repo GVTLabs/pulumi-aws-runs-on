@@ -143,14 +143,14 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
     }
 
     /**
-     * Number of days to retain cache artifacts.
+     * Number of days to retain cache artifacts in S3, and images in the ephemeral registry (enable_ecr).
      * 
      */
     @Import(name="cache_expiration_days")
     private @Nullable Output<Double> cache_expiration_days;
 
     /**
-     * @return Number of days to retain cache artifacts.
+     * @return Number of days to retain cache artifacts in S3, and images in the ephemeral registry (enable_ecr).
      * 
      */
     public Optional<Output<Double>> cache_expiration_days() {
@@ -788,14 +788,14 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
     }
 
     /**
-     * Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused. &#34;false&#34; disables it; empty uses the built-in default &#34;2/15/30&#34; (same semantics as the Flex SpotCircuitBreaker stack parameter).
+     * Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused, unless its runner is spot=only. &#34;false&#34; disables it; empty uses the built-in default &#34;2/15/30&#34; (same semantics as the Flex SpotCircuitBreaker stack parameter).
      * 
      */
     @Import(name="spot_circuit_breaker")
     private @Nullable Output<String> spot_circuit_breaker;
 
     /**
-     * @return Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused. &#34;false&#34; disables it; empty uses the built-in default &#34;2/15/30&#34; (same semantics as the Flex SpotCircuitBreaker stack parameter).
+     * @return Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused, unless its runner is spot=only. &#34;false&#34; disables it; empty uses the built-in default &#34;2/15/30&#34; (same semantics as the Flex SpotCircuitBreaker stack parameter).
      * 
      */
     public Optional<Output<String>> spot_circuit_breaker() {
@@ -1142,7 +1142,7 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
         }
 
         /**
-         * @param cache_expiration_days Number of days to retain cache artifacts.
+         * @param cache_expiration_days Number of days to retain cache artifacts in S3, and images in the ephemeral registry (enable_ecr).
          * 
          * @return builder
          * 
@@ -1153,7 +1153,7 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
         }
 
         /**
-         * @param cache_expiration_days Number of days to retain cache artifacts.
+         * @param cache_expiration_days Number of days to retain cache artifacts in S3, and images in the ephemeral registry (enable_ecr).
          * 
          * @return builder
          * 
@@ -2115,7 +2115,7 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
         }
 
         /**
-         * @param spot_circuit_breaker Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused. &#34;false&#34; disables it; empty uses the built-in default &#34;2/15/30&#34; (same semantics as the Flex SpotCircuitBreaker stack parameter).
+         * @param spot_circuit_breaker Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused, unless its runner is spot=only. &#34;false&#34; disables it; empty uses the built-in default &#34;2/15/30&#34; (same semantics as the Flex SpotCircuitBreaker stack parameter).
          * 
          * @return builder
          * 
@@ -2126,7 +2126,7 @@ public final class ModuleArgs extends com.pulumi.resources.ResourceArgs {
         }
 
         /**
-         * @param spot_circuit_breaker Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused. &#34;false&#34; disables it; empty uses the built-in default &#34;2/15/30&#34; (same semantics as the Flex SpotCircuitBreaker stack parameter).
+         * @param spot_circuit_breaker Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused, unless its runner is spot=only. &#34;false&#34; disables it; empty uses the built-in default &#34;2/15/30&#34; (same semantics as the Flex SpotCircuitBreaker stack parameter).
          * 
          * @return builder
          * 

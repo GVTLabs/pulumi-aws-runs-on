@@ -143,7 +143,7 @@ type moduleArgs struct {
 	Cache_bucket_namespace *string `pulumi:"cache_bucket_namespace"`
 	// Enable S3 object versioning for the cache bucket.
 	Cache_bucket_versioning_enabled *bool `pulumi:"cache_bucket_versioning_enabled"`
-	// Number of days to retain cache artifacts.
+	// Number of days to retain cache artifacts in S3, and images in the ephemeral registry (enable_ecr).
 	Cache_expiration_days *float64 `pulumi:"cache_expiration_days"`
 	// Enable ECS Container Insights on the control-plane cluster. Disabled by default: Container Insights publishes custom CloudWatch metrics billed per metric, a fixed cost the RunsOn dashboards do not need.
 	Container_insights_enabled *bool `pulumi:"container_insights_enabled"`
@@ -229,7 +229,7 @@ type moduleArgs struct {
 	Runtime_image *string `pulumi:"runtime_image"`
 	// Security group IDs for runners and, unless control_plane_security_group_ids is set, the Fleet worker. Leave empty to create a dedicated group.
 	Security_group_ids []string `pulumi:"security_group_ids"`
-	// Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused. "false" disables it; empty uses the built-in default "2/15/30" (same semantics as the Flex SpotCircuitBreaker stack parameter).
+	// Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused, unless its runner is spot=only. "false" disables it; empty uses the built-in default "2/15/30" (same semantics as the Flex SpotCircuitBreaker stack parameter).
 	Spot_circuit_breaker *string `pulumi:"spot_circuit_breaker"`
 	// Allow SSH ingress when the module creates its own security group.
 	Ssh_allowed *bool `pulumi:"ssh_allowed"`
@@ -263,7 +263,7 @@ type ModuleArgs struct {
 	Cache_bucket_namespace pulumi.StringPtrInput
 	// Enable S3 object versioning for the cache bucket.
 	Cache_bucket_versioning_enabled pulumi.BoolPtrInput
-	// Number of days to retain cache artifacts.
+	// Number of days to retain cache artifacts in S3, and images in the ephemeral registry (enable_ecr).
 	Cache_expiration_days pulumi.Float64PtrInput
 	// Enable ECS Container Insights on the control-plane cluster. Disabled by default: Container Insights publishes custom CloudWatch metrics billed per metric, a fixed cost the RunsOn dashboards do not need.
 	Container_insights_enabled pulumi.BoolPtrInput
@@ -349,7 +349,7 @@ type ModuleArgs struct {
 	Runtime_image pulumi.StringPtrInput
 	// Security group IDs for runners and, unless control_plane_security_group_ids is set, the Fleet worker. Leave empty to create a dedicated group.
 	Security_group_ids pulumi.StringArrayInput
-	// Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused. "false" disables it; empty uses the built-in default "2/15/30" (same semantics as the Flex SpotCircuitBreaker stack parameter).
+	// Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused, unless its runner is spot=only. "false" disables it; empty uses the built-in default "2/15/30" (same semantics as the Flex SpotCircuitBreaker stack parameter).
 	Spot_circuit_breaker pulumi.StringPtrInput
 	// Allow SSH ingress when the module creates its own security group.
 	Ssh_allowed pulumi.BoolPtrInput

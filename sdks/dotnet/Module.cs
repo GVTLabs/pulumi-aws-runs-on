@@ -158,7 +158,7 @@ namespace Pulumi.RunsOnFleet
         public Input<bool>? Cache_bucket_versioning_enabled { get; set; }
 
         /// <summary>
-        /// Number of days to retain cache artifacts.
+        /// Number of days to retain cache artifacts in S3, and images in the ephemeral registry (enable_ecr).
         /// </summary>
         [Input("cache_expiration_days")]
         public Input<double>? Cache_expiration_days { get; set; }
@@ -520,7 +520,7 @@ namespace Pulumi.RunsOnFleet
         }
 
         /// <summary>
-        /// Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused. "false" disables it; empty uses the built-in default "2/15/30" (same semantics as the Flex SpotCircuitBreaker stack parameter).
+        /// Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused, unless its runner is spot=only. "false" disables it; empty uses the built-in default "2/15/30" (same semantics as the Flex SpotCircuitBreaker stack parameter).
         /// </summary>
         [Input("spot_circuit_breaker")]
         public Input<string>? Spot_circuit_breaker { get; set; }

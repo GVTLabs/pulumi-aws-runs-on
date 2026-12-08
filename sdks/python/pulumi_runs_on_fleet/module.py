@@ -95,7 +95,7 @@ class ModuleArgs:
         :param pulumi.Input[_builtins.str] bootstrap_tag: Bootstrap release tag used by the shared compute bootstrap template.
         :param pulumi.Input[_builtins.str] cache_bucket_namespace: S3 namespace for the cache bucket. Use account-regional when an organization SCP requires account-regional S3 bucket names.
         :param pulumi.Input[_builtins.bool] cache_bucket_versioning_enabled: Enable S3 object versioning for the cache bucket.
-        :param pulumi.Input[_builtins.float] cache_expiration_days: Number of days to retain cache artifacts.
+        :param pulumi.Input[_builtins.float] cache_expiration_days: Number of days to retain cache artifacts in S3, and images in the ephemeral registry (enable_ecr).
         :param pulumi.Input[_builtins.bool] container_insights_enabled: Enable ECS Container Insights on the control-plane cluster. Disabled by default: Container Insights publishes custom CloudWatch metrics billed per metric, a fixed cost the RunsOn dashboards do not need.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] control_plane_security_group_ids: Security group IDs for the control plane (the ECS Fargate worker service). When set, the service uses these groups instead of security_group_ids, so that a rule admitting the runner groups does not admit the control plane; they must belong to vpc_id and allow outbound access to the GitHub and AWS APIs, and need no inbound rule. When empty, the service shares security_group_ids with the runners.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] control_plane_subnet_ids: Subnet IDs for the control plane (the ECS Fargate worker service). When set, the service runs in these subnets without a public IP, whatever private_mode is; they need outbound internet access, for example through a NAT gateway. When empty, the service follows private_mode: public subnets with a public IP for false, private_subnet_ids otherwise.
@@ -134,7 +134,7 @@ class ModuleArgs:
         :param pulumi.Input[_builtins.float] runner_max_runtime: Maximum runtime in minutes passed to the shared compute bootstrap template.
         :param pulumi.Input[_builtins.str] runtime_image: RunsOn worker image containing the fleetd binary. Override with a runs-on-ci image for live validation. Passing null falls back to the default, which release publication pins to the released image.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] security_group_ids: Security group IDs for runners and, unless control_plane_security_group_ids is set, the Fleet worker. Leave empty to create a dedicated group.
-        :param pulumi.Input[_builtins.str] spot_circuit_breaker: Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused. "false" disables it; empty uses the built-in default "2/15/30" (same semantics as the Flex SpotCircuitBreaker stack parameter).
+        :param pulumi.Input[_builtins.str] spot_circuit_breaker: Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused, unless its runner is spot=only. "false" disables it; empty uses the built-in default "2/15/30" (same semantics as the Flex SpotCircuitBreaker stack parameter).
         :param pulumi.Input[_builtins.bool] ssh_allowed: Allow SSH ingress when the module creates its own security group.
         :param pulumi.Input[_builtins.str] ssh_cidr_range: CIDR range allowed for SSH access when the module creates its own security group.
         :param pulumi.Input[_builtins.bool] ssm_allowed: Enable SSM access for runner instances. When true, this attaches AmazonSSMManagedEC2InstanceDefaultPolicy to the runner instance role.
@@ -423,7 +423,7 @@ class ModuleArgs:
     @pulumi.getter
     def cache_expiration_days(self) -> pulumi.Input[Optional[_builtins.float]]:
         """
-        Number of days to retain cache artifacts.
+        Number of days to retain cache artifacts in S3, and images in the ephemeral registry (enable_ecr).
         """
         return pulumi.get(self, "cache_expiration_days")
 
@@ -891,7 +891,7 @@ class ModuleArgs:
     @pulumi.getter
     def spot_circuit_breaker(self) -> pulumi.Input[Optional[_builtins.str]]:
         """
-        Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused. "false" disables it; empty uses the built-in default "2/15/30" (same semantics as the Flex SpotCircuitBreaker stack parameter).
+        Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused, unless its runner is spot=only. "false" disables it; empty uses the built-in default "2/15/30" (same semantics as the Flex SpotCircuitBreaker stack parameter).
         """
         return pulumi.get(self, "spot_circuit_breaker")
 
@@ -1026,7 +1026,7 @@ class Module(pulumi.CustomResource):
         :param pulumi.Input[_builtins.str] bootstrap_tag: Bootstrap release tag used by the shared compute bootstrap template.
         :param pulumi.Input[_builtins.str] cache_bucket_namespace: S3 namespace for the cache bucket. Use account-regional when an organization SCP requires account-regional S3 bucket names.
         :param pulumi.Input[_builtins.bool] cache_bucket_versioning_enabled: Enable S3 object versioning for the cache bucket.
-        :param pulumi.Input[_builtins.float] cache_expiration_days: Number of days to retain cache artifacts.
+        :param pulumi.Input[_builtins.float] cache_expiration_days: Number of days to retain cache artifacts in S3, and images in the ephemeral registry (enable_ecr).
         :param pulumi.Input[_builtins.bool] container_insights_enabled: Enable ECS Container Insights on the control-plane cluster. Disabled by default: Container Insights publishes custom CloudWatch metrics billed per metric, a fixed cost the RunsOn dashboards do not need.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] control_plane_security_group_ids: Security group IDs for the control plane (the ECS Fargate worker service). When set, the service uses these groups instead of security_group_ids, so that a rule admitting the runner groups does not admit the control plane; they must belong to vpc_id and allow outbound access to the GitHub and AWS APIs, and need no inbound rule. When empty, the service shares security_group_ids with the runners.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] control_plane_subnet_ids: Subnet IDs for the control plane (the ECS Fargate worker service). When set, the service runs in these subnets without a public IP, whatever private_mode is; they need outbound internet access, for example through a NAT gateway. When empty, the service follows private_mode: public subnets with a public IP for false, private_subnet_ids otherwise.
@@ -1069,7 +1069,7 @@ class Module(pulumi.CustomResource):
         :param Any runners: Runner catalog keyed by runner name. Entries must use fields supported by Fleet's RunnerSpec.
         :param pulumi.Input[_builtins.str] runtime_image: RunsOn worker image containing the fleetd binary. Override with a runs-on-ci image for live validation. Passing null falls back to the default, which release publication pins to the released image.
         :param pulumi.Input[Sequence[pulumi.Input[_builtins.str]]] security_group_ids: Security group IDs for runners and, unless control_plane_security_group_ids is set, the Fleet worker. Leave empty to create a dedicated group.
-        :param pulumi.Input[_builtins.str] spot_circuit_breaker: Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused. "false" disables it; empty uses the built-in default "2/15/30" (same semantics as the Flex SpotCircuitBreaker stack parameter).
+        :param pulumi.Input[_builtins.str] spot_circuit_breaker: Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused, unless its runner is spot=only. "false" disables it; empty uses the built-in default "2/15/30" (same semantics as the Flex SpotCircuitBreaker stack parameter).
         :param pulumi.Input[_builtins.bool] ssh_allowed: Allow SSH ingress when the module creates its own security group.
         :param pulumi.Input[_builtins.str] ssh_cidr_range: CIDR range allowed for SSH access when the module creates its own security group.
         :param pulumi.Input[_builtins.bool] ssm_allowed: Enable SSM access for runner instances. When true, this attaches AmazonSSMManagedEC2InstanceDefaultPolicy to the runner instance role.
